@@ -1,8 +1,6 @@
 import "./globals.css";
 import { Saira } from "next/font/google";
 import type { Metadata, Viewport } from "next";
-import { Navbar } from "../components/Navbar";
-import { Footer } from "../components/Footer";
 import { site } from "@/config/site";
 
 const saira = Saira({
@@ -50,9 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <Navbar />
         {children}
-        <Footer />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
