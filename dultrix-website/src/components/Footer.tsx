@@ -17,6 +17,22 @@ export function Footer() {
           <li>
             <a href="#contact">Contact</a>
           </li>
+          {site.socials.map((s) => (
+            <li key={s.href}>
+              <a href={s.href} target="_blank" rel="noopener noreferrer">
+                {s.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <ul className="footer-contact">
+          <li>
+            <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+          </li>
+          <li>
+            <a href={`tel:${site.phone.tel}`}>{site.phone.display}</a>
+          </li>
+          <li>{site.location}</li>
         </ul>
         <p className="footer-copy">© {new Date().getFullYear()} {site.name}</p>
       </div>

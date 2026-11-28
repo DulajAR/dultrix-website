@@ -1,9 +1,10 @@
 import Image from "next/image";
+import { site } from "@/config/site";
 
 const principles = [
   {
     title: "You talk to the builders",
-    text: "The people writing your code are on your calls. Nothing gets lost between a salesperson and a developer.",
+    text: "The founder and the developers writing your code are on your calls. Nothing gets lost between a salesperson and a developer.",
   },
   {
     title: "Working software, often",
@@ -35,6 +36,15 @@ export default function Studio() {
           <p className="section-intro">
             We take on a few projects at a time so each one gets senior attention, from the first workshop to
             the hundredth release.
+          </p>
+          <p className="founder">
+            <span className="founder-mark" aria-hidden="true" />
+            <span>
+              <strong>{site.founder.name}</strong>
+              <span className="founder-role">
+                {site.founder.role}, {site.location}
+              </span>
+            </span>
           </p>
           <dl className="principles">
             {principles.map((p) => (
