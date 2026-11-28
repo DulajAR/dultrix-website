@@ -1,13 +1,14 @@
 import "./globals.css";
-import { Saira } from "next/font/google";
+import "./theme.css";
+import { Poppins } from "next/font/google";
 import type { Metadata, Viewport } from "next";
 import { site } from "@/config/site";
 
-const saira = Saira({
+const poppins = Poppins({
   subsets: ["latin"],
-  axes: ["wdth"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
-  variable: "--font-saira",
+  variable: "--font-poppins",
 });
 
 export const metadata: Metadata = {
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F4F6FA",
+  themeColor: "#081A3E",
 };
 
 const structuredData = {
@@ -43,8 +44,8 @@ const structuredData = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={saira.variable} suppressHydrationWarning>
-      <body suppressHydrationWarning>
+    <html lang="en" className={poppins.variable} suppressHydrationWarning>
+      <body className="d2" suppressHydrationWarning>
         <a className="skip-link" href="#main">
           Skip to content
         </a>

@@ -15,13 +15,6 @@ export const site = {
     role: "Founder & lead developer",
   },
   // Add profile links here, e.g. { label: "LinkedIn", href: "https://www.linkedin.com/in/..." }.
-  // Anything listed appears in the contact section and footer.
+  // Anything listed appears in the footer.
   socials: [] as { label: string; href: string }[],
 };
-
-export const navItems = [
-  { label: "Services", href: "#services" },
-  { label: "Process", href: "#process" },
-  { label: "Work", href: "#work" },
-  { label: "Studio", href: "#studio" },
-];

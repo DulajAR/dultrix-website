@@ -1,6 +1,6 @@
 /* ------------------------------------------------------------------
-   Design 2: bright, familiar layout for Sri Lankan visitors.
-   Every rule is scoped under .d2 so it cannot affect design 1.
+   Site theme: bright, familiar layout for Sri Lankan visitors.
+   Rules are scoped under .d2 (set on <body>).
 ------------------------------------------------------------------- */
 .d2 {
   --navy: #0d2557;
@@ -1010,15 +1010,12 @@
 }
 
 /* Mocks reuse design 1's blocks; reveal them with the card. */
-.d2 .is-in .mock-block {
-  opacity: 1;
-  transform: none;
-}
-
+.d2 .is-in .mock-block,
 .d2:not(.d2-js) .mock-block {
   opacity: 1;
   transform: none;
 }
+
 
 /* About */
 .d2-about {
