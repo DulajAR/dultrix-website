@@ -1,29 +1,44 @@
 import "./globals.css";
+import { Saira } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
-import type { Metadata } from "next";
+import { site } from "@/config/site";
+
+const saira = Saira({
+  subsets: ["latin"],
+  axes: ["wdth"],
+  display: "swap",
+  variable: "--font-saira",
+});
 
 export const metadata: Metadata = {
-  icons: {
-    icon: "/next.svg",
+  // Firebase Hosting default domain for the "dultrix-technologies" project; change if you use a custom domain.
+  metadataBase: new URL("https://dultrix-technologies.web.app"),
+  title: `${site.name} | Software, web and mobile development`,
+  description: site.description,
+  icons: { icon: "/icon.png", apple: "/icon.png" },
+  openGraph: {
+    title: site.name,
+    description: site.description,
+    images: ["/assets/images/Dultrix_Technologies_Hero.png"],
   },
-  other: {
-    "mobile-web-app-capable": "yes",
-  },
+  other: { "mobile-web-app-capable": "yes" },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = {
+  themeColor: "#F4F6FA",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={saira.variable} suppressHydrationWarning>
       <body suppressHydrationWarning>
-        <div className="page-frame">
-          <Navbar />
-          {children}
-        </div>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
+        <Navbar />
+        {children}
         <Footer />
       </body>
     </html>
