@@ -18,9 +18,19 @@ function linkFallbacks(label: string, href: string): LocatorStrategy[] {
   ];
 }
 
-const burgerFallbacks: LocatorStrategy[] = [
-  { name: "role-button", selector: 'role=button[name="Open menu"]', confidence: 0.95 },
-  { name: "aria-controls", selector: 'button[aria-controls="d2-menu"]', confidence: 0.9 },
+// The burger's accessible name changes with state, so it is re-resolved after
+// every click instead of reusing one Locator across the state change.
+function burgerFallbacks(state: "closed" | "open"): LocatorStrategy[] {
+  const name = state === "closed" ? "Open menu" : "Close menu";
+  return [
+    { name: "role-button", selector: `role=button[name="${name}"]`, confidence: 0.95 },
+    { name: "aria-controls", selector: 'button[aria-controls="d2-menu"]', confidence: 0.9 },
+    { name: "nav-expanded", selector: `${NAV} >> button[aria-expanded]`, confidence: 0.85 },
+  ];
+}
+
+const menuFallbacks: LocatorStrategy[] = [
+  { name: "nav-menu", selector: `${NAV} >> .d2-menu`, confidence: 0.9 },
 ];
 
 const quoteFallbacks: LocatorStrategy[] = [
@@ -41,23 +51,25 @@ test("header links reach their sections", async ({ page, heal }) => {
 test("mobile menu opens and closes", async ({ page, heal }) => {
   test.skip(test.info().project.name !== "mobile");
   await page.goto("/");
-  const burger = await heal(".d2-burger", burgerFallbacks);
-  await burger.click();
-  await expect(burger).toHaveAttribute("aria-expanded", "true");
+  await (await heal(".d2-burger", burgerFallbacks("closed"))).click();
+  const openBurger = await heal(".d2-burger", burgerFallbacks("open"));
+  await expect(openBurger).toHaveAttribute("aria-expanded", "true");
+  const menu = await heal("#d2-menu", menuFallbacks);
+  await expect(menu).toBeVisible();
   const services = await heal('.d2-menu a[href="#services"]', linkFallbacks("Services", "#services"));
   await expect(services).toBeVisible();
-  // Now named "Close menu"; the same burger element is clicked again.
-  await burger.click();
-  await expect(burger).toHaveAttribute("aria-expanded", "false");
+  await openBurger.click();
+  const closedBurger = await heal(".d2-burger", burgerFallbacks("closed"));
+  await expect(closedBurger).toHaveAttribute("aria-expanded", "false");
 });
 
 test("mobile menu quote link goes to contact", async ({ page, heal }) => {
   test.skip(test.info().project.name !== "mobile");
   await page.goto("/");
-  const burger = await heal(".d2-burger", burgerFallbacks);
-  await burger.click();
+  await (await heal(".d2-burger", burgerFallbacks("closed"))).click();
   const quote = await heal("#d2-menu a.d2-btn-green", quoteFallbacks);
   await quote.click();
   await expect(page.locator("section#contact")).toBeInViewport();
-  await expect(burger).toHaveAttribute("aria-expanded", "false");
+  const closedBurger = await heal(".d2-burger", burgerFallbacks("closed"));
+  await expect(closedBurger).toHaveAttribute("aria-expanded", "false");
 });
