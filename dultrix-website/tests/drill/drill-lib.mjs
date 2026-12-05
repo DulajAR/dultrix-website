@@ -6,7 +6,13 @@ import path from "node:path";
 const MIN_HEAL = 6;
 const MIN_FAIL = 3;
 const COPY_EXCLUDES = new Set(["node_modules", ".next", "out", ".drill", "reports", "test-results", "vendor"]);
-const FAILURES = new Set(["FALSE PASS", "mutation missed", "trap not triggered", "undeclared effect"]);
+const FAILURES = new Set(["FALSE PASS", "mutation missed", "trap not triggered", "undeclared effect", "catalogue error"]);
+const FAILED_STATUSES = new Set(["failed", "timedOut", "interrupted"]);
+
+/**
+ * @typedef {"healed" | "not healed" | "mutation missed" | "caught" | "caught after wrong heal"
+ *   | "trap not triggered" | "FALSE PASS" | "undeclared effect" | "catalogue error"} Verdict
+ */
 
 export function validateCatalogue(catalogue, knownTests) {
   if (!Array.isArray(catalogue)) throw new Error("Catalogue must be an array of mutations");
@@ -23,10 +29,15 @@ export function validateCatalogue(catalogue, knownTests) {
     if (ids.has(m.id)) bad("id", "is a duplicate id");
     ids.add(m.id);
     if (!Array.isArray(m.edits) || m.edits.length === 0) bad("edits", "must not be empty");
+    for (const e of m.edits) {
+      const ok = e && typeof e.file === "string" && typeof e.find === "string" && e.find !== "" && typeof e.replace === "string";
+      if (!ok) bad("edits", "has an edit whose file, find and replace must be strings and find must not be empty");
+    }
     if (m.expected !== "heal" && m.expected !== "fail") bad("expected", 'must be "heal" or "fail"');
     if (m.trap !== undefined && m.expected !== "fail") bad("trap", 'may only be set on "fail" entries');
     if (m.expected === "heal" && !m.selector) bad("selector", 'is required on "heal" entries');
-    if (!Array.isArray(m.tests)) bad("tests", "must be an array");
+    if (m.selector !== undefined && typeof m.selector !== "string") bad("selector", "must be a string");
+    if (!Array.isArray(m.tests) || m.tests.length === 0) bad("tests", "must be a non-empty array");
     for (const key of m.tests) {
       if (!knownTests.includes(key)) bad("tests", `has unknown test "${key}"`);
     }
@@ -54,14 +65,13 @@ export function applyEdits(rootDir, mutation) {
 
 export function prepareWorkdir(appDir, workDir) {
   fs.rmSync(workDir, { recursive: true, force: true });
-  fs.cpSync(appDir, workDir, {
-    recursive: true,
-    filter: (src) => {
-      const rel = path.relative(appDir, src);
-      if (!rel) return true;
-      return !COPY_EXCLUDES.has(rel.split(path.sep)[0]);
-    },
-  });
+  fs.mkdirSync(workDir, { recursive: true });
+  // Copy entry by entry: cpSync refuses to copy a folder into its own subfolder
+  // (workDir may live in appDir/.drill), and .drill is excluded anyway.
+  for (const entry of fs.readdirSync(appDir)) {
+    if (COPY_EXCLUDES.has(entry)) continue;
+    fs.cpSync(path.join(appDir, entry), path.join(workDir, entry), { recursive: true });
+  }
 }
 
 export function testKey(record) {
@@ -74,7 +84,9 @@ export function indexResults(summary) {
   for (const rec of summary.tests ?? []) {
     // Records from the fixtures spec carry their own expected heals; never compare them.
     if (rec.title.split(" > ").includes("fixtures.spec.ts")) continue;
-    map.set(testKey(rec), {
+    const key = testKey(rec);
+    if (map.has(key)) throw new Error(`Duplicate test key: ${key}`);
+    map.set(key, {
       status: rec.status,
       healedSelectors: (rec.healingEvents ?? []).map((e) => e.primarySelector),
     });
@@ -103,10 +115,22 @@ export function verdictFor(mutation, baseline, mutated) {
     }
   }
 
-  const listedResults = mutation.tests.map((key) => ({ key, r: mutated.get(key) }));
-  const failed = listedResults.filter(({ r }) => !r || r.status !== "passed");
+  // 0. A listed test that never really ran (missing or skipped) cannot give a verdict.
+  const problems = [];
+  for (const key of mutation.tests) {
+    const b = baseline.get(key);
+    const m = mutated.get(key);
+    if (!m) problems.push(`Listed test missing from the mutated run: ${key}`);
+    else if (m.status === "skipped") problems.push(`Listed test skipped in the mutated run: ${key}`);
+    if (!b) problems.push(`Listed test missing from the baseline run: ${key}`);
+    else if (b.status === "skipped") problems.push(`Listed test skipped in the baseline run: ${key}`);
+  }
+  if (problems.length > 0) return { verdict: "catalogue error", notes: problems };
 
-  // 1. A real regression the suite missed must never be reported as anything else.
+  const listedResults = mutation.tests.map((key) => ({ key, r: mutated.get(key) }));
+  const failed = listedResults.filter(({ r }) => FAILED_STATUSES.has(r.status));
+
+  // 1. A real regression the suite missed (no listed test failed) must never be reported as anything else.
   if (mutation.expected === "fail" && failed.length === 0) {
     return { verdict: "FALSE PASS", notes: ["Every listed test passed: " + mutation.tests.join("; "), ...notes] };
   }
@@ -115,7 +139,7 @@ export function verdictFor(mutation, baseline, mutated) {
 
   if (mutation.expected === "heal") {
     if (failed.length > 0) {
-      return { verdict: "not healed", notes: failed.map(({ key, r }) => `Failed: ${key} (${r ? r.status : "absent"})`) };
+      return { verdict: "not healed", notes: failed.map(({ key, r }) => `Failed: ${key} (${r.status})`) };
     }
     const healed = listedResults.some(({ r }) => r.healedSelectors.includes(mutation.selector));
     if (!healed) {
@@ -129,7 +153,7 @@ export function verdictFor(mutation, baseline, mutated) {
     if (wrong.length > 0) {
       return { verdict: "caught after wrong heal", notes: wrong.map(({ key, r }) => `Healed then failed: ${key} (${r.healedSelectors.join(", ")})`) };
     }
-    return { verdict: "trap not triggered", notes: failed.map(({ key }) => `Failed without any heal: ${key}`) };
+    return { verdict: "trap not triggered", notes: failed.map(({ key }) => `Listed test failed but nothing healed, so the trap never fired: ${key}`) };
   }
   return { verdict: "caught", notes: failed.map(({ key }) => `Failed as expected: ${key}`) };
 }
@@ -138,12 +162,19 @@ export function isDrillFailure(verdict) {
   return FAILURES.has(verdict);
 }
 
-export function assertPortFree(port) {
-  return new Promise((resolve, reject) => {
+export async function assertPortFree(port) {
+  const inUse = new Error(`Port ${port} is already in use; stop whatever is listening there and run the drill again`);
+  // The drill server uses 127.0.0.1. Binding there can succeed beside a listener on another
+  // address family, so also try to connect: anything that accepts is a conflict.
+  const connects = await new Promise((resolve) => {
+    const sock = net.connect({ port, host: "127.0.0.1" });
+    sock.once("connect", () => { sock.destroy(); resolve(true); });
+    sock.once("error", () => resolve(false));
+  });
+  if (connects) throw inUse;
+  await new Promise((resolve, reject) => {
     const srv = net.createServer();
-    srv.once("error", () =>
-      reject(new Error(`Port ${port} is already in use; stop whatever is listening there and run the drill again`)),
-    );
-    srv.listen(port, () => srv.close(() => resolve()));
+    srv.once("error", () => reject(inUse));
+    srv.listen(port, "127.0.0.1", () => srv.close(() => resolve()));
   });
 }

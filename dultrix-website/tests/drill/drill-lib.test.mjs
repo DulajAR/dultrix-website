@@ -251,3 +251,109 @@ test("assertPortFree rejects while port is in use and resolves after close", asy
   await new Promise((r) => srv.close(r));
   await assertPortFree(port);
 });
+
+// ---- fix round 1 ----
+const failMut = (over = {}) => mut({ expected: "fail", selector: undefined, ...over });
+
+test("verdict: skipped listed test (mutated) is a catalogue error, fail and heal entries", () => {
+  const b = idx([rec("desktop", "a"), rec("desktop", "b")]);
+  const m = idx([rec("desktop", "a", "skipped"), rec("desktop", "b")]);
+  for (const x of [failMut(), mut()]) {
+    const r = verdictFor(x, b, m);
+    assert.equal(r.verdict, "catalogue error");
+    assert.ok(r.notes.join(" ").includes(A));
+  }
+});
+
+test("verdict: listed test skipped in both runs is a catalogue error", () => {
+  const b = idx([rec("desktop", "a", "skipped")]);
+  const m = idx([rec("desktop", "a", "skipped")]);
+  assert.equal(verdictFor(failMut(), b, m).verdict, "catalogue error");
+});
+
+test("verdict: listed test skipped or missing in baseline is a catalogue error", () => {
+  const m = idx([rec("desktop", "a", "failed")]);
+  assert.equal(verdictFor(failMut(), idx([rec("desktop", "a", "skipped")]), m).verdict, "catalogue error");
+  assert.equal(verdictFor(failMut(), idx([rec("desktop", "b")]), m).verdict, "catalogue error");
+});
+
+test("verdict: listed test missing from mutated results is a catalogue error", () => {
+  const m = idx([rec("desktop", "b")]);
+  const r = verdictFor(failMut(), base(), m);
+  assert.equal(r.verdict, "catalogue error");
+  assert.ok(r.notes.join(" ").includes(A));
+});
+
+test("verdict: catalogue error beats FALSE PASS", () => {
+  const m = idx([rec("desktop", "a"), rec("desktop", "b")]);
+  const r = verdictFor(failMut({ tests: [A, "desktop > ghost"] }), base(), m);
+  assert.equal(r.verdict, "catalogue error");
+});
+
+test("verdict: timedOut and interrupted count as failed", () => {
+  for (const status of ["timedOut", "interrupted"]) {
+    const m = idx([rec("desktop", "a", status), rec("desktop", "b")]);
+    assert.equal(verdictFor(failMut(), base(), m).verdict, "caught", status);
+    assert.equal(verdictFor(mut(), base(), m).verdict, "not healed", status);
+  }
+});
+
+test("isDrillFailure: catalogue error is a failure", () => {
+  assert.equal(isDrillFailure("catalogue error"), true);
+});
+
+test("trap not triggered note describes the real reason", () => {
+  const m = idx([rec("desktop", "a", "failed"), rec("desktop", "b")]);
+  const r = verdictFor(failMut({ trap: true }), base(), m);
+  assert.match(r.notes.join(" "), /nothing healed/i);
+});
+
+test("indexResults throws on duplicate test keys", () => {
+  assert.throws(
+    () => idx([rec("desktop", "a", "passed", [], "one.spec.ts"), rec("desktop", "a", "passed", [], "two.spec.ts")]),
+    /Duplicate test key: desktop > a/,
+  );
+});
+
+test("validateCatalogue rejects malformed edits, empty tests, non-string selector", () => {
+  let c = goodCat(); c[0].edits = [{ file: 1, find: "a", replace: "b" }];
+  assert.throws(() => validateCatalogue(c, knownTests), /h1.*edits/s);
+  c = goodCat(); c[0].edits = [{ file: "f", find: 2, replace: "b" }];
+  assert.throws(() => validateCatalogue(c, knownTests), /h1.*edits/s);
+  c = goodCat(); c[0].edits = [{ file: "f", find: "", replace: "b" }];
+  assert.throws(() => validateCatalogue(c, knownTests), /h1.*edits/s);
+  c = goodCat(); c[0].edits = [{ file: "f", find: "a", replace: 3 }];
+  assert.throws(() => validateCatalogue(c, knownTests), /h1.*edits/s);
+  c = goodCat(); c[0].tests = [];
+  assert.throws(() => validateCatalogue(c, knownTests), /h1.*tests/s);
+  c = goodCat(); c[0].selector = 5;
+  assert.throws(() => validateCatalogue(c, knownTests), /h1.*selector/s);
+});
+
+test("prepareWorkdir works when workDir is inside appDir/.drill and does not copy .drill", () => {
+  const root = tmp();
+  try {
+    const app = path.join(root, "app");
+    fs.mkdirSync(path.join(app, "src"), { recursive: true });
+    fs.mkdirSync(path.join(app, ".drill"), { recursive: true });
+    fs.writeFileSync(path.join(app, "src", "a.ts"), "a");
+    fs.writeFileSync(path.join(app, ".drill", "old.txt"), "o");
+    fs.writeFileSync(path.join(app, "top.txt"), "t");
+    const work = path.join(app, ".drill", "work");
+    prepareWorkdir(app, work);
+    assert.equal(fs.readFileSync(path.join(work, "src", "a.ts"), "utf8"), "a");
+    assert.equal(fs.readFileSync(path.join(work, "top.txt"), "utf8"), "t");
+    assert.equal(fs.existsSync(path.join(work, ".drill")), false);
+    prepareWorkdir(app, work); // rerun over a stale workdir
+    assert.equal(fs.existsSync(path.join(work, ".drill")), false);
+  } finally { rm(root); }
+});
+
+test("assertPortFree rejects while a server listens on 127.0.0.1 only", async () => {
+  const srv = net.createServer();
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const { port } = srv.address();
+  await assert.rejects(assertPortFree(port), /already in use/);
+  await new Promise((r) => srv.close(r));
+  await assertPortFree(port);
+});
