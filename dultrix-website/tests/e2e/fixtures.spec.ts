@@ -16,6 +16,13 @@ test("heal falls back when the primary selector is missing", async ({ page, heal
 
 test("requests to other hosts are blocked", async ({ page, blockedRequests }) => {
   await page.goto("/");
-  await page.evaluate(() => fetch("https://example.com/").catch(() => null));
+  const result = await page.evaluate(() => fetch("https://example.com/").catch(() => null));
+  expect(result).toBeNull();
   expect(blockedRequests).toContain("https://example.com/");
+});
+
+test("a plain page load makes no external requests", async ({ page, blockedRequests }) => {
+  await page.goto("/");
+  await page.waitForLoadState("load");
+  expect(blockedRequests).toEqual([]);
 });
