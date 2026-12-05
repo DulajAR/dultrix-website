@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test:e2e": "playwright test",
     "test:e2e:drill": "node tests/drill/run-drill.mjs",
-    "test:drill:unit": "node --test tests/drill/"
+    "test:drill:unit": "node --test \"tests/drill/**/*.test.mjs\""
   },
   "dependencies": {
     "next": "16.2.9",
