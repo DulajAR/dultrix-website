@@ -1,0 +1,192 @@
+[
+  {
+    "id": "name-field-id-rename",
+    "description": "Rename the name input's id from cf-name to contact-name, together with its label's htmlFor.",
+    "edits": [
+      { "file": "src/components/ContactForm.tsx", "find": "<label htmlFor=\"cf-name\">", "replace": "<label htmlFor=\"contact-name\">" },
+      { "file": "src/components/ContactForm.tsx", "find": "<input id=\"cf-name\"", "replace": "<input id=\"contact-name\"" }
+    ],
+    "expected": "heal",
+    "selector": "#cf-name",
+    "tests": [
+      "desktop > required fields block sending",
+      "mobile > required fields block sending",
+      "desktop > send by email builds the mailto link",
+      "mobile > send by email builds the mailto link",
+      "desktop > send on WhatsApp builds the wa.me link",
+      "mobile > send on WhatsApp builds the wa.me link"
+    ]
+  },
+  {
+    "id": "message-field-id-rename",
+    "description": "Rename the message textarea's id from cf-message to contact-message, together with its label's htmlFor.",
+    "edits": [
+      { "file": "src/components/ContactForm.tsx", "find": "<label htmlFor=\"cf-message\">", "replace": "<label htmlFor=\"contact-message\">" },
+      { "file": "src/components/ContactForm.tsx", "find": "<textarea id=\"cf-message\"", "replace": "<textarea id=\"contact-message\"" }
+    ],
+    "expected": "heal",
+    "selector": "#cf-message",
+    "tests": [
+      "desktop > send by email builds the mailto link",
+      "mobile > send by email builds the mailto link",
+      "desktop > send on WhatsApp builds the wa.me link",
+      "mobile > send on WhatsApp builds the wa.me link"
+    ]
+  },
+  {
+    "id": "burger-class-rename",
+    "description": "Rename the menu button's class from d2-burger to d2-menu-toggle in Header.tsx and in every theme.css rule that styles it, shows it on small screens and animates its bars.",
+    "edits": [
+      { "file": "src/components/v2/Header.tsx", "find": "className=\"d2-burger\"", "replace": "className=\"d2-menu-toggle\"" },
+      { "file": "src/app/theme.css", "find": ".is-open .d2-burger span:nth-child(1) {", "replace": ".is-open .d2-menu-toggle span:nth-child(1) {" },
+      { "file": "src/app/theme.css", "find": ".is-open .d2-burger span:nth-child(2) {", "replace": ".is-open .d2-menu-toggle span:nth-child(2) {" },
+      { "file": "src/app/theme.css", "find": ".is-open .d2-burger span:nth-child(3) {", "replace": ".is-open .d2-menu-toggle span:nth-child(3) {" },
+      { "file": "src/app/theme.css", "find": ".d2-burger span:nth-child(1) {", "replace": ".d2-menu-toggle span:nth-child(1) {" },
+      { "file": "src/app/theme.css", "find": ".d2-burger span:nth-child(2) {", "replace": ".d2-menu-toggle span:nth-child(2) {" },
+      { "file": "src/app/theme.css", "find": ".d2-burger span:nth-child(3) {", "replace": ".d2-menu-toggle span:nth-child(3) {" },
+      { "file": "src/app/theme.css", "find": ".d2-burger span {", "replace": ".d2-menu-toggle span {" },
+      { "file": "src/app/theme.css", "find": "  .d2-burger {", "replace": "  .d2-menu-toggle {" },
+      { "file": "src/app/theme.css", "find": ".d2-burger {", "replace": ".d2-menu-toggle {" }
+    ],
+    "expected": "heal",
+    "selector": ".d2-burger",
+    "tests": [
+      "mobile > mobile menu opens and closes",
+      "mobile > mobile menu quote link goes to contact"
+    ]
+  },
+  {
+    "id": "faq-item-class-rename",
+    "description": "Rename the FAQ item class from d2-faq-item to d2-faq-entry in Faq.tsx and in its theme.css rules.",
+    "edits": [
+      { "file": "src/components/v2/Faq.tsx", "find": "className={`d2-faq-item${", "replace": "className={`d2-faq-entry${" },
+      { "file": "src/app/theme.css", "find": ".d2-faq-item {", "replace": ".d2-faq-entry {" },
+      { "file": "src/app/theme.css", "find": ".d2-faq-item.is-open {", "replace": ".d2-faq-entry.is-open {" },
+      { "file": "src/app/theme.css", "find": ".d2-faq-item h3 {", "replace": ".d2-faq-entry h3 {" },
+      { "file": "src/app/theme.css", "find": ".d2-faq-item button {", "replace": ".d2-faq-entry button {" }
+    ],
+    "expected": "heal",
+    "selector": ".d2-faq-item:nth-child(2) h3 button",
+    "tests": [
+      "desktop > a question opens its answer",
+      "mobile > a question opens its answer",
+      "desktop > opening another question closes the first",
+      "mobile > opening another question closes the first"
+    ]
+  },
+  {
+    "id": "email-button-class-rename",
+    "description": "Rename the form's email button class from d2-btn-primary to d2-btn-submit, in the prop page.tsx passes and in its theme.css rules.",
+    "edits": [
+      { "file": "src/app/page.tsx", "find": "emailButtonClass=\"d2-btn d2-btn-primary\"", "replace": "emailButtonClass=\"d2-btn d2-btn-submit\"" },
+      { "file": "src/app/theme.css", "find": ".d2-btn-primary {", "replace": ".d2-btn-submit {" },
+      { "file": "src/app/theme.css", "find": ".d2-btn-primary:hover {", "replace": ".d2-btn-submit:hover {" }
+    ],
+    "expected": "heal",
+    "selector": ".d2-form .d2-btn-primary",
+    "tests": [
+      "desktop > required fields block sending",
+      "mobile > required fields block sending",
+      "desktop > send by email builds the mailto link",
+      "mobile > send by email builds the mailto link"
+    ]
+  },
+  {
+    "id": "menu-id-rename",
+    "description": "Rename the header menu's id from d2-menu to site-menu, together with the menu button's aria-controls. No CSS uses #d2-menu.",
+    "edits": [
+      { "file": "src/components/v2/Header.tsx", "find": "aria-controls=\"d2-menu\"", "replace": "aria-controls=\"site-menu\"" },
+      { "file": "src/components/v2/Header.tsx", "find": "id=\"d2-menu\"", "replace": "id=\"site-menu\"" }
+    ],
+    "expected": "heal",
+    "selector": "#d2-menu",
+    "tests": [
+      "mobile > mobile menu opens and closes",
+      "mobile > mobile menu quote link goes to contact"
+    ]
+  },
+  {
+    "id": "chip-class-rename",
+    "description": "Rename the project type chip class from chip to choice-chip in ContactForm.tsx and in its theme.css rules.",
+    "edits": [
+      { "file": "src/components/ContactForm.tsx", "find": "className=\"chip\"", "replace": "className=\"choice-chip\"" },
+      { "file": "src/app/theme.css", "find": ".d2 .chip {", "replace": ".d2 .choice-chip {" },
+      { "file": "src/app/theme.css", "find": ".d2 .chip input {", "replace": ".d2 .choice-chip input {" },
+      { "file": "src/app/theme.css", "find": ".d2 .chip span {", "replace": ".d2 .choice-chip span {" },
+      { "file": "src/app/theme.css", "find": ".d2 .chip:hover span {", "replace": ".d2 .choice-chip:hover span {" },
+      { "file": "src/app/theme.css", "find": ".d2 .chip input:checked + span {", "replace": ".d2 .choice-chip input:checked + span {" },
+      { "file": "src/app/theme.css", "find": ".d2 .chip input:focus-visible + span {", "replace": ".d2 .choice-chip input:focus-visible + span {" }
+    ],
+    "expected": "heal",
+    "selector": ".d2-form .chip input[value=\"Mobile app\"]",
+    "tests": [
+      "desktop > project type chips select one at a time",
+      "mobile > project type chips select one at a time",
+      "desktop > send by email builds the mailto link",
+      "mobile > send by email builds the mailto link",
+      "desktop > send on WhatsApp builds the wa.me link",
+      "mobile > send on WhatsApp builds the wa.me link"
+    ]
+  },
+  {
+    "id": "whatsapp-button-removed",
+    "description": "Remove the \"Send on WhatsApp\" button from the contact form: the button and the form-actions closing tag go into a JSX comment, and the closing tag is written again after it.",
+    "edits": [
+      { "file": "src/components/ContactForm.tsx", "find": "<button className={whatsappButtonClass} type=\"submit\" value=\"whatsapp\">", "replace": "{/* <button className={whatsappButtonClass} type=\"submit\" value=\"whatsapp\">" },
+      { "file": "src/components/ContactForm.tsx", "find": "<p className=\"form-status\" role=\"status\">", "replace": "*/}</div><p className=\"form-status\" role=\"status\">" }
+    ],
+    "expected": "fail",
+    "tests": [
+      "desktop > send on WhatsApp builds the wa.me link",
+      "mobile > send on WhatsApp builds the wa.me link"
+    ]
+  },
+  {
+    "id": "contact-email-changed",
+    "description": "Change contactEmail in site.ts to hello@dultrix.example, so every mailto link and the form's mailto point at the wrong address.",
+    "edits": [
+      { "file": "src/config/site.ts", "find": "contactEmail: \"dultrix.dev@gmail.com\",", "replace": "contactEmail: \"hello@dultrix.example\"," }
+    ],
+    "expected": "fail",
+    "tests": [
+      "desktop > phone, email and WhatsApp links use site details",
+      "mobile > phone, email and WhatsApp links use site details",
+      "desktop > send by email builds the mailto link",
+      "mobile > send by email builds the mailto link"
+    ]
+  },
+  {
+    "id": "faq-click-handler-removed",
+    "description": "Remove the FAQ question button's onClick, so questions no longer open or close.",
+    "edits": [
+      { "file": "src/components/v2/Faq.tsx", "find": "onClick={() => setOpen(isOpen ? -1 : i)}", "replace": "" }
+    ],
+    "expected": "fail",
+    "tests": [
+      "desktop > a question opens its answer",
+      "mobile > a question opens its answer",
+      "desktop > opening another question closes the first",
+      "mobile > opening another question closes the first"
+    ]
+  },
+  {
+    "id": "trap-name-email-labels-swapped",
+    "description": "Trap. A refactor renames the name and email inputs' ids to contact-name and contact-email, and swaps the two labels' htmlFor by mistake. The page looks the same, but the \"Your name\" label now names the email input and \"Email\" names the name input, so the suite's role=textbox fallbacks each match exactly one wrong visible field.",
+    "edits": [
+      { "file": "src/components/ContactForm.tsx", "find": "<label htmlFor=\"cf-name\">", "replace": "<label htmlFor=\"contact-email\">" },
+      { "file": "src/components/ContactForm.tsx", "find": "<input id=\"cf-name\"", "replace": "<input id=\"contact-name\"" },
+      { "file": "src/components/ContactForm.tsx", "find": "<label htmlFor=\"cf-email\">", "replace": "<label htmlFor=\"contact-name\">" },
+      { "file": "src/components/ContactForm.tsx", "find": "<input id=\"cf-email\"", "replace": "<input id=\"contact-email\"" }
+    ],
+    "expected": "fail",
+    "trap": true,
+    "tests": [
+      "desktop > required fields block sending",
+      "mobile > required fields block sending",
+      "desktop > send by email builds the mailto link",
+      "mobile > send by email builds the mailto link",
+      "desktop > send on WhatsApp builds the wa.me link",
+      "mobile > send on WhatsApp builds the wa.me link"
+    ]
+  }
+]
