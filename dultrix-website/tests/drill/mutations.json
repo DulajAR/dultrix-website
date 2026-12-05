@@ -170,6 +170,19 @@
     ]
   },
   {
+    "id": "nav-hrefs-swapped",
+    "description": "Swap the hrefs of the Services and Industries header links in Header.tsx's links array: the labels stay, so \"Services\" now goes to #industries and \"Industries\" to #services.",
+    "edits": [
+      { "file": "src/components/v2/Header.tsx", "find": "{ label: \"Services\", href: \"#services\" },", "replace": "{ label: \"Services\", href: \"#industries\" }," },
+      { "file": "src/components/v2/Header.tsx", "find": "{ label: \"Industries\", href: \"#industries\" },", "replace": "{ label: \"Industries\", href: \"#services\" }," }
+    ],
+    "expected": "fail",
+    "tests": [
+      "desktop > header links reach their sections",
+      "mobile > mobile menu opens and closes"
+    ]
+  },
+  {
     "id": "trap-name-email-labels-swapped",
     "description": "Trap. A refactor renames the name and email inputs' ids to contact-name and contact-email, and swaps the two labels' htmlFor by mistake. The page looks the same, but the \"Your name\" label now names the email input and \"Email\" names the name input, so the suite's role=textbox fallbacks each match exactly one wrong visible field.",
     "edits": [

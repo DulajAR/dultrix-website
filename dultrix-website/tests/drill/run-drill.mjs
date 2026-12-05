@@ -84,11 +84,13 @@ function hashTree(dir) {
 }
 
 // --- the drill's static server ------------------------------------------------------
-function answers(url) {
+// Ready only when the page itself is served (HTTP 200): a build that exits 0 without
+// out/index.html must not let the suite run against 404s.
+export function servesPage(url) {
   return new Promise((resolve) => {
     const req = http.get(url, (res) => {
       res.resume();
-      resolve(res.statusCode !== undefined && res.statusCode < 500);
+      resolve(res.statusCode === 200);
     });
     req.setTimeout(2000, () => req.destroy());
     req.once("error", () => resolve(false));
@@ -111,7 +113,7 @@ async function startServer(outDir) {
       liveServer = null;
       throw new Error(`The drill server on port ${PORT} exited before it answered`);
     }
-    if (await answers(`${DRILL_URL}/`)) return child;
+    if (await servesPage(`${DRILL_URL}/`)) return child;
     await new Promise((r) => setTimeout(r, 250));
   }
   await stopServer(child);
@@ -140,12 +142,14 @@ async function stopServer(child) {
   }
 }
 
-for (const sig of ["SIGINT", "SIGTERM"]) {
-  process.on(sig, () => {
-    if (liveServer && IS_WIN) spawnSync("taskkill", ["/pid", String(liveServer.pid), "/T", "/F"], { stdio: "ignore" });
-    else liveServer?.kill("SIGTERM");
-    process.exit(130);
-  });
+function stopServerOnSignals() {
+  for (const sig of ["SIGINT", "SIGTERM"]) {
+    process.on(sig, () => {
+      if (liveServer && IS_WIN) spawnSync("taskkill", ["/pid", String(liveServer.pid), "/T", "/F"], { stdio: "ignore" });
+      else liveServer?.kill("SIGTERM");
+      process.exit(130);
+    });
+  }
 }
 
 // --- steps ---------------------------------------------------------------------------
@@ -278,8 +282,16 @@ async function main() {
   if (results.some((r) => isDrillFailure(r.verdict))) process.exitCode = 1;
 }
 
-main().catch(async (err) => {
-  console.error(err instanceof Error ? err.message : err);
-  await stopServer(liveServer).catch(() => {});
-  process.exitCode = 1;
-});
+// Run only when started as a script, so the unit tests can import servesPage.
+const samePath = (p, q) => {
+  const norm = (x) => (IS_WIN ? fs.realpathSync(x).toLowerCase() : fs.realpathSync(x));
+  return norm(p) === norm(q);
+};
+if (process.argv[1] && samePath(path.resolve(process.argv[1]), fileURLToPath(import.meta.url))) {
+  stopServerOnSignals();
+  main().catch(async (err) => {
+    console.error(err instanceof Error ? err.message : err);
+    await stopServer(liveServer).catch(() => {});
+    process.exitCode = 1;
+  });
+}

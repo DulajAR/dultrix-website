@@ -43,6 +43,8 @@ test("header links reach their sections", async ({ page, heal }) => {
   for (const { label, id } of links) {
     const href = `#${id}`;
     const link = await heal(`.d2-menu a[href="${href}"]`, linkFallbacks(label, href));
+    // Locating by href alone would pass if labels and targets were mismatched.
+    await expect(link).toHaveText(label);
     await link.click();
     await expect(page.locator(`section#${id}`)).toBeInViewport();
   }
@@ -58,6 +60,7 @@ test("mobile menu opens and closes", async ({ page, heal }) => {
   await expect(menu).toBeVisible();
   const services = await heal('.d2-menu a[href="#services"]', linkFallbacks("Services", "#services"));
   await expect(services).toBeVisible();
+  await expect(services).toHaveText("Services");
   await openBurger.click();
   const closedBurger = await heal(".d2-burger", burgerFallbacks("closed"));
   await expect(closedBurger).toHaveAttribute("aria-expanded", "false");
