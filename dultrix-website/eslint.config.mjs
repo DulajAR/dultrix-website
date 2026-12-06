@@ -5,6 +5,12 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // Playwright fixtures call their second argument `use`, which the React hooks rule
+  // mistakes for React's use() hook. Nothing under tests/ is React code.
+  {
+    files: ["tests/**"],
+    rules: { "react-hooks/rules-of-hooks": "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
@@ -12,6 +18,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Drill copies and test output.
+    ".drill/**",
+    "reports/**",
+    "test-results/**",
+    "playwright-report/**",
   ]),
 ]);
 

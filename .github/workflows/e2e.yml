@@ -1,0 +1,115 @@
+# AutoHeal-QA end-to-end suite for the Dultrix website.
+# No secrets and no AI_* variables are used anywhere in this workflow:
+# AI recovery is off and the tests reach no external service.
+# This workflow never deploys.
+name: Website E2E
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - claude/kind-meitner-d4xw0e
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: dultrix-website
+
+jobs:
+  e2e:
+    name: Playwright with AutoHeal-QA
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dultrix-website/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        timeout-minutes: 12
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Drill unit tests
+        run: npm run test:drill:unit
+
+      - name: Run the suite
+        run: npm run test:e2e
+
+      # Healing events outside the deliberate fixtures spec mean a selector
+      # went stale. Warn only; never fail the job.
+      - name: Warn about stale selectors
+        if: always()
+        run: |
+          node -e "
+          const fs = require('fs');
+          const file = 'reports/autoheal/summary.json';
+          if (!fs.existsSync(file)) {
+            console.log('::notice::No ' + file + ' found, skipping the stale-selector check.');
+            process.exit(0);
+          }
+          const summary = JSON.parse(fs.readFileSync(file, 'utf8'));
+          let count = 0;
+          for (const t of summary.tests || []) {
+            if (String(t.title).includes(' > fixtures.spec.ts > ')) continue;
+            count += (t.healingEvents || []).length;
+          }
+          if (count > 0) {
+            console.log('::warning::' + count + ' healing event(s) outside fixtures.spec.ts: a selector went stale.');
+          } else {
+            console.log('No healing events outside fixtures.spec.ts.');
+          }
+          "
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-reports
+          path: dultrix-website/reports/
+          if-no-files-found: ignore
+
+  drill:
+    name: UI change drill
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dultrix-website/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        timeout-minutes: 12
+
+      - name: Run the drill
+        run: npm run test:e2e:drill
+
+      - name: Upload drill report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drill-report
+          path: dultrix-website/reports/drill/
+          if-no-files-found: ignore
