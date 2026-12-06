@@ -47,6 +47,10 @@ test("required fields block sending", async ({ page, heal, openedUrls }) => {
   const name = await heal(...nameField);
   const send = await heal(...emailButton);
   await send.click();
+  // Positive evidence that validation blocked the submit: Chromium focuses the
+  // first invalid field, and the submit handler never set a status message.
+  await expect(name).toBeFocused();
+  await expect(page.getByRole("status")).toHaveText("");
   expect(openedUrls).toEqual([]);
   expect(await name.evaluate((el: HTMLInputElement) => el.checkValidity())).toBe(false);
   await expect(page).toHaveURL(/^http:\/\/[^/]+\/$/);

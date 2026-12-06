@@ -18,7 +18,9 @@ function questionFallbacks(n: number): LocatorStrategy[] {
 }
 
 function panelFallbacks(n: number): LocatorStrategy[] {
-  return [{ name: "region-id", selector: `[role="region"][id="faq-${n}"]`, confidence: 0.9 }];
+  // The panel has no accessible name, so the fallback goes through its
+  // position and class, not through the id the primary selector uses.
+  return [{ name: "item-panel", selector: `.d2-faq-item:nth-child(${n + 1}) .d2-faq-panel`, confidence: 0.9 }];
 }
 
 // Faq.tsx starts with useState(0), so question 0 is open on load. Clicking it
