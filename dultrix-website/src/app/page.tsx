@@ -5,7 +5,7 @@ import Reveal from "@/components/v2/Reveal";
 import Faq from "@/components/v2/Faq";
 import ContactForm from "@/components/ContactForm";
 import { projects } from "@/data/projects";
-import { Mock } from "@/components/ProjectMock";
+import { ProjectShowcase } from "@/components/ProjectShowcase";
 import { Icon, type IconName } from "@/components/v2/Icons";
 
 const services: { icon: IconName; title: string; text: string }[] = [
@@ -270,18 +270,44 @@ export default function Design2() {
             <div className="d2-head" data-reveal>
               <p className="d2-kicker">Our work</p>
               <h2>Recent projects</h2>
-              <p>A few of the products we have designed and built from scratch.</p>
+              <p>Real products we have designed, built and shipped, for clients and for ourselves.</p>
             </div>
-            <div className="d2-grid d2-grid-3">
+            <div className="d2-projects">
               {projects.map((p, i) => (
-                <article key={p.name} className="d2-project" data-reveal style={{ "--i": i } as React.CSSProperties}>
-                  <div className="d2-project-screen" aria-hidden="true">
-                    <Mock type={p.mock} />
+                <article key={p.name} className={`d2-project${i % 2 ? " d2-project-flip" : ""}`} data-reveal>
+                  <div className="d2-project-screen">
+                    <ProjectShowcase project={p} />
                   </div>
                   <div className="d2-project-body">
-                    <p className="d2-tag">{p.kind}</p>
+                    <p className="d2-project-meta">
+                      <span className="d2-tag">{p.kind}</span>
+                      <span>{p.client}</span>
+                    </p>
                     <h3>{p.name}</h3>
                     <p>{p.text}</p>
+                    <ul className="d2-project-features">
+                      {p.features.map((f) => (
+                        <li key={f}>
+                          <Icon name="check" className="d2-ico-sm" />
+                          {f}
+                        </li>
+                      ))}
+                    </ul>
+                    <ul className="d2-project-stack" aria-label={`${p.name} is built with`}>
+                      {p.stack.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                    {p.link && (
+                      <a
+                        href={p.link.href}
+                        className="d2-btn d2-btn-primary"
+                        {...(p.link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      >
+                        {p.link.label}
+                        <span aria-hidden="true">→</span>
+                      </a>
+                    )}
                   </div>
                 </article>
               ))}
